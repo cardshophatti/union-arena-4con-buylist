@@ -1,0 +1,152 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>カードショップはっち ユニオンアリーナ4コン買取表</title>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div id="image-modal" class="hidden">
+    <img id="modal-image" src="" alt="">
+  </div>
+
+  <header>
+    <h1>
+      カードショップはっち
+      ユニオンアリーナ4コン買取表
+    </h1>
+  </header>
+
+  <main>
+
+    <div class="notice-box">
+
+      <h2>注意事項</h2>
+
+      <p>
+        ・買取価格は美品基準です。
+      </p>
+
+      <p>
+        ・掲載の買取価格は、対象カードが各4枚ずつ揃ったセットでの買取価格です。
+      </p>
+
+      <p>
+        ・在庫状況・相場等により、買取価格は予告なく変更となる場合があります。
+      </p>
+
+      <div class="notice-more hidden" id="notice-more">
+
+        <p>
+          ・買取は店頭/ネット買取で実施しております。
+          （店舗情報は<a href="https://cardshop-hatti.jp/feature/card-shops-in-namba/"
+          target="_blank" rel="noopener">こちら</a>）
+          （ネット買取は<a href="https://line.me/R/ti/p/@017rbuqd?ts=03070310&oat_content=url"
+          target="_blank" rel="noopener">こちら</a>）
+        </p>
+
+        <p>
+          ・店頭買取受付時間は 平日:12:00～20:30、土日祝日:10:00～20:30 となります。<br>
+          ※買取受付時間は予告なく変更する場合がございます。あらかじめご了承ください。
+        </p>
+
+        <p>
+          ・画像と商品名が異なる場合は、商品名を優先して査定いたします。
+        </p>
+
+        <p>
+          ・リストに無い商品の査定についてはお問い合わせください。
+        </p>
+
+      </div>
+
+      <button id="notice-toggle">
+        ▼ 続きを見る
+      </button>
+
+    </div>
+
+    <div class="search-area">
+      <input
+        type="text"
+        id="search-input"
+        placeholder="タイトル名・商品名で検索"
+      >
+    </div>
+
+    <div class="title-select-area">
+      <select id="title-select">
+        <option value="ALL">
+          すべてのタイトル
+        </option>
+      </select>
+    </div>
+
+    <div class="view-toggle">
+
+      <button id="table-view-button">
+        リスト表示
+      </button>
+
+      <button id="card-view-button" class="active">
+        画像表示
+      </button>
+
+      <select id="sort-select">
+
+        <option value="price-desc">
+          買取価格が高い順
+        </option>
+
+        <option value="price-asc">
+          買取価格が低い順
+        </option>
+
+        <option value="default">
+          タイトル順
+        </option>
+
+      </select>
+
+    </div>
+
+    <div id="loading">
+      読み込み中...
+    </div>
+
+    <p id="update-time"></p>
+
+    <div id="card-view" class="hidden"></div>
+
+    <div class="table-wrapper hidden">
+
+      <table>
+
+        <thead>
+          <tr>
+            <th>タイトル</th>
+            <th>商品名</th>
+            <th>買取価格</th>
+          </tr>
+        </thead>
+
+        <tbody id="card-list"></tbody>
+
+      </table>
+
+    </div>
+
+    <div id="pagination"></div>
+
+  </main>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
