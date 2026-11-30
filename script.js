@@ -14,7 +14,7 @@ let allCards = [];
 let currentTitle = "ALL";
 let currentView = "card";
 let currentPage = 1;
-let currentSort = "price-desc";
+let currentSort = "title";
 
 const CARDS_PER_PAGE = 100;
 
