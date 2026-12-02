@@ -1,11 +1,13 @@
 
 const API_URL =
-  "https://opensheet.elk.sh/1X5JCySMw-9Dj4CA0Ibjg1JVI2mXDWvRh6YtIqVSJycs/%E3%82%B7%E3%83%BC%E3%83%881";
+  "https://script.google.com/macros/s/AKfycbw5BIN2A6F74YYOiY50dzKufqF8jiOa051Bpb7woJ9yT7FIHlc2ncwNX2l98W-_l3DD/exec";
 
 const CACHE_KEY = "unionArena4conCache";
 const CACHE_TIME_KEY = "unionArena4conCacheTime";
 
 const CACHE_DURATION = 5 * 60 * 1000;
+const FETCH_TIMEOUT = 15000;
+let lastFetchTime = 0;
 
 let isFetchingCards = false;
 
@@ -491,128 +493,73 @@ function updateFetchTime(timestamp) {
 // データ取得
 // ========================================
 
-async function fetchCards(
-  forceRefresh = false,
-  initialLoad = false
-) {
+// 不正なデータや空の応答で既存価格を上書きしない
+function validateCards(data) {
+  const fields = ["タイトル", "商品名", "買取価格", "画像URL"];
+  if (!Array.isArray(data) || data.length === 0 ||
+      !data.every(row => row && typeof row === "object" &&
+        fields.every(key => Object.prototype.hasOwnProperty.call(row, key)))) {
+    throw new Error("取得データの形式が不正、または空です");
+  }
+  const cards = normalizeCards(data);
+  if (cards.length === 0 || cards.length !== data.length ||
+      cards.some(card => getPrice(card) < 0)) {
+    throw new Error("有効な買取データが不足しています");
+  }
+  return cards;
+}
 
+function showPriceWarning(message) {
+  loading.textContent = message;
+  loading.classList.remove("hidden");
+}
+
+async function fetchCards(forceRefresh = false, initialLoad = false) {
   if (isFetchingCards) return;
-
   isFetchingCards = true;
-
   refreshPriceButton.disabled = true;
+  refreshPriceButton.textContent = "🔄 更新中...";
 
-  refreshPriceButton.textContent =
-    "🔄 更新中...";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
   try {
-
     const response = await fetch(API_URL, {
-
-      cache: forceRefresh
-        ? "no-store"
-        : "default"
-
+      cache: "no-store",
+      signal: controller.signal
     });
-
-    if (!response.ok) {
-
-      throw new Error("HTTP " + response.status);
-
-    }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data)) {
-
-      throw new Error("取得データが不正です");
-
-    }
-
-    allCards = normalizeCards(data);
-
-    if (initialLoad) {
-
-      applyInitialFilter();
-
-    }
-
-    const fetchTime = Date.now();
-
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const cards = validateCards(await response.json());
+    allCards = cards;
+    if (initialLoad) applyInitialFilter();
+    lastFetchTime = Date.now();
     try {
-
-      localStorage.setItem(
-        CACHE_KEY,
-        JSON.stringify(allCards)
-      );
-
-      localStorage.setItem(
-        CACHE_TIME_KEY,
-        String(fetchTime)
-      );
-
+      localStorage.setItem(CACHE_KEY, JSON.stringify(allCards));
+      localStorage.setItem(CACHE_TIME_KEY, String(lastFetchTime));
     } catch (error) {
-
       console.warn("キャッシュ保存失敗:", error);
-
     }
-
     loading.classList.add("hidden");
-
     renderTitleSelect(allCards);
-
     filterCards();
-
-    updateFetchTime(fetchTime);
-
-    refreshPriceButton.textContent =
-      "✅ 更新完了";
-
+    updateFetchTime(lastFetchTime);
+    refreshPriceButton.textContent = "✅ 更新完了";
   } catch (error) {
-
     console.error("価格取得エラー:", error);
-
-    if (allCards.length === 0) {
-
-      loading.textContent =
-        "買取価格の取得に失敗しました。再度更新してください。";
-
-      loading.classList.remove("hidden");
-
+    if (allCards.length > 0) {
+      showPriceWarning("⚠️ 最新価格の取得に失敗しました。保存済みの価格を表示しています。現在の買取価格は店舗にご確認ください。");
     } else {
-
-      loading.classList.add("hidden");
-
+      showPriceWarning("⚠️ 買取価格の取得に失敗しました。再度更新してください。");
     }
-
-    alert(
-      "価格の更新に失敗しました。\n" +
-      "表示中の価格は最新とは限りません。\n" +
-      "時間をおいて再度お試しください。"
-    );
-
-    refreshPriceButton.textContent =
-      "⚠️ 更新失敗";
-
+    refreshPriceButton.textContent = "⚠️ 更新失敗";
   } finally {
-
+    clearTimeout(timer);
     isFetchingCards = false;
-
     refreshPriceButton.disabled = false;
-
     setTimeout(() => {
-
-      if (!isFetchingCards) {
-
-        refreshPriceButton.textContent =
-          "🔄 最新の買取価格に更新";
-
-      }
-
+      if (!isFetchingCards) refreshPriceButton.textContent = "🔄 最新の買取価格に更新";
     }, 2000);
-
   }
-
 }
 
 
@@ -781,51 +728,26 @@ document
 // ========================================
 
 function initialize() {
-
   try {
-
-    const cachedData =
-      localStorage.getItem(CACHE_KEY);
-
-    const cachedTime =
-      Number(localStorage.getItem(CACHE_TIME_KEY));
-
-    if (
-      cachedData &&
-      cachedTime &&
-      Date.now() - cachedTime < CACHE_DURATION
-    ) {
-
-      const data = JSON.parse(cachedData);
-
-      if (Array.isArray(data)) {
-
-        allCards = normalizeCards(data);
-
-        applyInitialFilter();
-
+    const cachedData = localStorage.getItem(CACHE_KEY);
+    const cachedTime = Number(localStorage.getItem(CACHE_TIME_KEY));
+    if (cachedData && Number.isFinite(cachedTime) && cachedTime > 0 && cachedTime <= Date.now()) {
+      allCards = validateCards(JSON.parse(cachedData));
+      lastFetchTime = cachedTime;
+      applyInitialFilter();
+      renderTitleSelect(allCards);
+      filterCards();
+      updateFetchTime(lastFetchTime);
+      if (Date.now() - cachedTime < CACHE_DURATION) {
         loading.classList.add("hidden");
-
-        renderTitleSelect(allCards);
-
-        filterCards();
-
-        updateFetchTime(cachedTime);
-
         return;
-
       }
-
+      showPriceWarning("最新価格を取得中です。現在は保存済みの価格を表示しています。");
     }
-
   } catch (error) {
-
     console.warn("キャッシュ読み込み失敗:", error);
-
   }
-
   fetchCards(false, true);
-
 }
 
 initialize();
