@@ -360,3 +360,10 @@ th:nth-child(3) {
   }
 
 }
+
+.buylist-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
